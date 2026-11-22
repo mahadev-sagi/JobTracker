@@ -113,4 +113,5 @@ connection. State-changing API calls require the header
 | `POST /api/scraper/run` | Admin: scrape now |
 | `GET /api/scraper/status` | Last scraper run |
 
-See `HANDOFF.md` for status and next steps.
+See [`infra/deploy/README.md`](infra/deploy/README.md) for deployment instructions.
+Keep production addresses, account details, and operational handoffs outside Git.
