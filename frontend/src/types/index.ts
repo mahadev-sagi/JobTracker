@@ -160,3 +160,16 @@ export interface ScraperRun {
   new_inserted?: number;
   error?: string | null;
 }
+
+/** One source the assistant answer drew on, from POST /api/assistant/ask. */
+export interface AssistantCitation {
+  type: 'application' | 'email' | 'note';
+  id: string;
+  title: string;
+}
+
+export interface AssistantAnswer {
+  answer: string;
+  citations: AssistantCitation[];
+  tool_calls: number;
+}

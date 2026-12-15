@@ -29,6 +29,7 @@ const KanbanCard: React.FC<KanbanCardProps> = ({ application }) => {
   return (
     <div
       ref={setNodeRef}
+      id={`application-${application.id}`}
       style={style}
       {...attributes}
       {...listeners}

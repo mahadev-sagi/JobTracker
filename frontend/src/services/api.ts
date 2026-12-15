@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {
   Application,
+  AssistantAnswer,
   ApplicationCreate,
   ApplicationStats,
   ApplicationStatus,
@@ -190,3 +191,9 @@ export const errorMessage = (err: unknown, fallback: string): string => {
 };
 
 export default api;
+
+/** Ask the RAG assistant a question about the signed-in user's own data. */
+export const askAssistant = async (question: string): Promise<AssistantAnswer> => {
+  const response = await api.post<AssistantAnswer>('/assistant/ask', { question });
+  return response.data;
+};
