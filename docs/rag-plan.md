@@ -84,7 +84,7 @@ clean.
 
 ---
 
-### - [ ] Phase 2: Document store and ingestion core
+### - [x] Phase 2: Document store and ingestion core
 
 **Depends on:** 0, 1
 
