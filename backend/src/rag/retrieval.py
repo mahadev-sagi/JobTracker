@@ -5,6 +5,12 @@ Every query carries ``user_id = $1`` in its own WHERE clause (on
 ``rag_chunks`` and again on the joined ``rag_documents``), so tenant isolation
 never depends on post-filtering in Python.
 
+Documents linked to a soft-deleted application are excluded in SQL (before
+LIMIT, so the pool still fills). Email documents are kept, not deleted, so a
+future restore of the application makes them retrievable again. A document
+whose application is not owned by the user (a.id NULL, application_id set)
+is excluded too, which keeps this fail-closed.
+
 HNSW trade-off: the index is global, and Postgres applies WHERE filters after
 the index scan, so a selective ``user_id`` filter can starve the result set
 (only ``hnsw.ef_search`` candidates are visited). We raise ``ef_search`` with
@@ -121,8 +127,9 @@ async def retrieve(
             JOIN rag_documents d ON d.id = c.document_id AND d.user_id = $1
             LEFT JOIN applications a
                    ON a.id = d.application_id AND a.user_id = $1
-                  AND a.deleted_at IS NULL
             WHERE c.user_id = $1
+              AND (d.application_id IS NULL
+                   OR (a.id IS NOT NULL AND a.deleted_at IS NULL))
               AND ($3::uuid IS NULL OR d.application_id = $3)
               AND ($4::text[] IS NULL OR d.source_type = ANY($4))
             ORDER BY c.embedding <=> $2::vector

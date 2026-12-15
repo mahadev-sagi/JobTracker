@@ -353,12 +353,6 @@ async def test_soft_deleted_application_leaves_retrieval_and_citations(api, db):
     assert app_id not in cited_ids(body)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: soft-deleting an application deletes only its 'application' document; "
-    "email documents linked to it stay in rag_documents and keep being retrieved and cited "
-    "(src/api/routes/applications.py delete_application -> safe_sync_application).",
-)
 async def test_soft_deleted_application_also_hides_its_emails(api, db, monkeypatch):
     s = await api("alice@example.com")
     await connect_gmail(db, s.user_id, "a@gmail.example.com")

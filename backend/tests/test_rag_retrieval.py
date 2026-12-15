@@ -182,3 +182,19 @@ async def test_bad_embedding_dimension(db):
 
     with pytest.raises(ValueError):
         await retrieve(db, u, "hello", embedder=Bad())
+
+
+@pytest.mark.asyncio
+async def test_docs_of_soft_deleted_application_excluded(db):
+    a = await make_user(db, "a@example.com")
+    b = await make_user(db, "b@example.com")
+    live = await make_app(db, a, "Acme")
+    dead = await make_app(db, a, "Globex", deleted=True)
+    await put(db, a, "email", "live", "t", "interview schedule", live)
+    await put(db, a, "email", "dead", "t", "interview schedule", dead)
+    await put(db, a, "email", "free", "t", "interview schedule")
+    await put(db, b, "email", "b1", "t", "interview schedule")
+    res = await retrieve(db, a, "interview schedule", k=10, embedder=EMB)
+    assert sorted(c.source_id for c in res) == ["free", "live"]
+    res_b = await retrieve(db, b, "interview schedule", k=10, embedder=EMB)
+    assert [c.source_id for c in res_b] == ["b1"]
