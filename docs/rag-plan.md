@@ -70,7 +70,7 @@ including a new test that checks the extension exists.
   `async embed(texts: list[str]) -> list[list[float]]` plus a `dim` property.
 - `OpenAICompatibleEmbedder` uses the existing `AsyncOpenAI` client
   (`LLM_BASE_URL` and `LLM_API_KEY`) with new settings `EMBEDDING_MODEL`
-  (default `text-embedding-004`) and `EMBEDDING_DIM` (default 768). It sends
+  (default `gemini-embedding-001`, sent `dimensions=768`; `text-embedding-004` was retired) and `EMBEDDING_DIM` (default 768). It sends
   inputs in batches and retries on 429/5xx with backoff.
 - `HashingEmbedder` is deterministic, needs no network, and does hashed
   bag-of-words with L2 normalisation. Tests and evals use it.

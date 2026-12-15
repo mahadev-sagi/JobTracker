@@ -149,7 +149,7 @@ async def test_wrong_length_vector_raises():
 @pytest.mark.asyncio
 async def test_dimensions_param_only_when_enabled():
     create = AsyncMock(side_effect=_create_from_input())
-    await _openai_embedder(_client(create)).embed(["x"])
+    await _openai_embedder(_client(create), send_dimensions=False).embed(["x"])
     assert "dimensions" not in create.await_args.kwargs
     create2 = AsyncMock(side_effect=_create_from_input())
     await _openai_embedder(_client(create2), send_dimensions=True).embed(["x"])
