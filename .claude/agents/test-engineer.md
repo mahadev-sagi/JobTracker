@@ -53,7 +53,8 @@ Run the **full** suite with `TEST_DATABASE_URL` pointing at `testdb`:
 
 ```bash
 docker compose --profile test up -d testdb
-export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5433/jobtracker_test
+docker compose exec -T testdb createdb -U jobtracker jobtracker_test_te   # once; ignore "already exists"
+export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5434/jobtracker_test_te
 cd backend && "$PY" -m pytest tests -q -rs
 cd backend && "$PY" -m pytest tests/rag_eval -q -s     # prints the hit-rate table
 cd backend && "$PY" -m ruff check src tests scripts

@@ -57,7 +57,7 @@ services:
       POSTGRES_PASSWORD: jobtracker_test
       POSTGRES_DB: jobtracker_test
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5434:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:

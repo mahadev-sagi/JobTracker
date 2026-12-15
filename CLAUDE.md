@@ -54,13 +54,23 @@ disposable pgvector test database:
 
 ```bash
 docker compose --profile test up -d testdb
-export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5433/jobtracker_test
+export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5434/jobtracker_test
 cd backend && .venv/Scripts/python.exe -m pytest tests -q
 ```
 
 `testdb` is a throwaway (tmpfs) and the test suite wipes its schema on every
 run. Use `127.0.0.1`, not `localhost`: on Windows the IPv6 attempt adds about
 2 s per connection.
+
+**Parallel agents:** the suite wipes the schema of whatever database it
+points at, so two agents must never share one. Each agent creates its own
+database on `testdb`, named after its phase or role, and points
+`TEST_DATABASE_URL` at it:
+
+```bash
+docker compose exec -T testdb createdb -U jobtracker jobtracker_test_p3   # once; ignore "already exists"
+export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5434/jobtracker_test_p3
+```
 
 ### Frontend
 

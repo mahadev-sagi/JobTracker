@@ -33,7 +33,8 @@ You implement **one** phase of `docs/rag-plan.md` in the JobTracker repo. Read
    - No network calls. Use the hashing embedder and fake LLM clients.
    - Any test that reads user data needs a two-user isolation case.
    - DB tests use the existing `conftest.py` fixtures. Run them against
-     `testdb` (see `CLAUDE.md`) if it is reachable. If it is not, say clearly
+     `testdb` (see `CLAUDE.md`) if it is reachable, using **your own**
+     database `jobtracker_test_p<phase>` (see "Parallel agents" in `CLAUDE.md`). If it is not, say clearly
      that the DB tests were skipped.
 4. Before reporting, run all of these and fix what fails:
    ```bash
