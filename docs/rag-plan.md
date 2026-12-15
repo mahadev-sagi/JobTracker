@@ -214,7 +214,7 @@ the panel renders the answer, citations and error state in component tests.
 
 ---
 
-### - [ ] Phase 8: Integration tests and retrieval evals
+### - [x] Phase 8: Integration tests and retrieval evals
 
 **Depends on:** 3, 6 (owned by the test-engineer agent)
 
