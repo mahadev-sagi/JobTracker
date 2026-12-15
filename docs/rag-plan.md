@@ -155,7 +155,7 @@ document in the top 3.
 
 ---
 
-### - [ ] Phase 5: Structured tools
+### - [x] Phase 5: Structured tools
 
 **Depends on:** none
 

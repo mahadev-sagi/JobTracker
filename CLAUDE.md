@@ -72,6 +72,11 @@ docker compose exec -T testdb createdb -U jobtracker jobtracker_test_p3   # once
 export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5434/jobtracker_test_p3
 ```
 
+**In a worktree**, `docker compose` derives a different project name and fails
+on the existing `jobtracker-testdb` container name. Use the container directly
+instead: `docker start jobtracker-testdb` and
+`docker exec jobtracker-testdb createdb -U jobtracker jobtracker_test_p3`.
+
 ### Frontend
 
 ```bash
