@@ -42,7 +42,7 @@ Dependency graph: `0, 1, 5` can start immediately and run in parallel.
 
 ---
 
-### - [ ] Phase 0: pgvector infrastructure
+### - [x] Phase 0: pgvector infrastructure
 
 **Depends on:** none
 

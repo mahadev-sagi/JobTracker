@@ -207,3 +207,6 @@ backups/
 .cache/
 tmp/
 temp/
+
+# Claude Code agent worktrees
+.claude/worktrees/
