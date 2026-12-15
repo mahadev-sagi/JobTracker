@@ -83,6 +83,16 @@ async def safe_sync_application(
         )
 
 
+_ACTIVE_ACCOUNT_SQL = (
+    "SELECT 1 FROM gmail_accounts WHERE user_id = $1 AND status = 'active'"
+)
+
+
+async def _account_active(conn: Connection, user_id: UUID, *, lock: bool) -> bool:
+    sql = _ACTIVE_ACCOUNT_SQL + (" FOR SHARE" if lock else "")
+    return bool(await conn.fetchval(sql, user_id))
+
+
 async def index_email(
     conn: Connection,
     user_id: UUID,
@@ -98,12 +108,19 @@ async def index_email(
 ) -> bool:
     """Index one processed email and record the result in ``rag_status``.
 
+    Skips (and clears ``rag_status``) if the Gmail account is no longer
+    active, so a disconnect cannot be undone by an in-flight sync or scan.
+
     Never raises. The body is not stored anywhere else, so on failure the
     email is only marked 'failed'. ``processed_emails`` dedupes later scans, so
     a rescan does not re-index it; that needs a future re-embed pass.
     """
-    status = "failed"
+    status: str | None = "failed"
     try:
+        if not await _account_active(conn, user_id, lock=False):
+            # Disconnected while this email was in flight: index nothing.
+            status = None
+            raise _AccountGone
         await upsert_document(
             conn,
             user_id,
@@ -121,6 +138,17 @@ async def index_email(
             embedder=embedder,
         )
         status = "indexed"
+        # Disconnect removes the account row first and then the email
+        # documents. Re-checking after the write, under FOR SHARE (which
+        # blocks the account DELETE until we commit), means either we see the
+        # account gone and remove our own write, or the DELETE comes after us
+        # and the disconnect's document cleanup sweeps this document.
+        async with conn.transaction():
+            if not await _account_active(conn, user_id, lock=True):
+                await delete_document(conn, user_id, "email", message_id)
+                status = None
+    except _AccountGone:
+        pass
     except Exception as exc:
         logger.warning(
             "RAG indexing failed for email %s: %s", message_id, type(exc).__name__
@@ -138,3 +166,7 @@ async def index_email(
             "Could not record rag_status for %s: %s", message_id, type(exc).__name__
         )
     return status == "indexed"
+
+
+class _AccountGone(Exception):
+    """Internal control flow: the Gmail account was disconnected."""

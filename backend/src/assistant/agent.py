@@ -17,6 +17,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
@@ -36,6 +37,11 @@ SEARCH_K = 6
 # (roughly 4 chars per token).
 MAX_TOOL_RESULT_CHARS = 6000
 MAX_TOTAL_TOOL_CHARS = 24000
+# Tool calls honoured per model step; extras get an error tool message.
+MAX_TOOL_CALLS_PER_STEP = 5
+# find_applications rows are cited only when the result is this small, so a
+# broad listing does not turn into a wall of citations.
+MAX_CITED_APPLICATIONS = 3
 
 UNAVAILABLE_MESSAGE = "The assistant is unavailable right now. Please try again."
 
@@ -88,12 +94,18 @@ SEARCH_SCHEMA = _schema(
 AGENT_TOOL_SCHEMAS = [*TOOL_SCHEMAS, SEARCH_SCHEMA]
 
 
+@lru_cache(maxsize=4)
+def _build_client(api_key: str, base_url: str | None) -> AsyncOpenAI:
+    """One shared client (and connection pool) per key/base URL, not per request."""
+    return AsyncOpenAI(api_key=api_key, base_url=base_url)
+
+
 def get_llm_client() -> AsyncOpenAI:
     """FastAPI dependency; tests override it with a scripted fake."""
     settings = get_settings()
     if not settings.llm_api_key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE)
-    return AsyncOpenAI(api_key=settings.llm_api_key, base_url=settings.llm_base_url)
+    return _build_client(settings.llm_api_key, settings.llm_base_url)
 
 
 # ---------------------------------------------------------------------------
@@ -166,8 +178,10 @@ def _collect_citations(
     if "error" in result:
         return
     if name == "find_applications":
-        for a in result.get("applications", []):
-            app(a)
+        apps = result.get("applications", [])
+        if len(apps) <= MAX_CITED_APPLICATIONS:
+            for a in apps:
+                app(a)
     elif name == "get_application_timeline":
         if "application" in result:
             app(result["application"])
@@ -188,7 +202,11 @@ async def _dispatch(
     conn: Connection, user_id: UUID, name: str, raw: str | None
 ) -> dict[str, Any]:
     if name != "search_documents":
-        return await run_tool(conn, user_id, name, raw)
+        try:
+            return await run_tool(conn, user_id, name, raw)
+        except Exception as exc:  # noqa: BLE001 - a tool failure must not kill the request
+            logger.warning("tool %s failed: %s", name, type(exc).__name__)
+            return {"error": "tool_failed"}
     try:
         data = json.loads(raw) if raw and raw.strip() else {}
         if not isinstance(data, dict):
@@ -262,14 +280,26 @@ async def ask(conn: Connection, user_id: UUID, question: str, client: Any) -> As
                 for c in calls
             ],
         })
-        for c in calls:
+        for i, c in enumerate(calls):
             name = c.function.name
+            if i >= MAX_TOOL_CALLS_PER_STEP:
+                # Every tool_call_id still needs a tool message.
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": c.id,
+                    "content": json.dumps({"error": "Too many tool calls in one step; call skipped."}),
+                })
+                continue
             used_tools.append(name)
             result = await _dispatch(conn, user_id, name, c.function.arguments)
             _collect_citations(name, result, citations)
             content = _serialise(result, budget)
             budget -= len(content)
             messages.append({"role": "tool", "tool_call_id": c.id, "content": content})
+        if budget <= 0:
+            # Out of tool-output budget: no more tool rounds, go straight to
+            # the forced no-tools answer.
+            break
 
     if answer is None:
         steps += 1

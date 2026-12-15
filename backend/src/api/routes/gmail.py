@@ -25,6 +25,7 @@ from src.email_pipeline.extractor import extract_application_event
 from src.email_pipeline.processing import handle_event
 from src.email_pipeline.schemas import status_for_event
 from src.rag.store import delete_documents_for_user
+from src.rag.sync import safe_sync_application
 
 logger = logging.getLogger(__name__)
 
@@ -151,13 +152,15 @@ async def disconnect(
     conn: Connection = Depends(get_db),
 ):
     """Stop reading this user's mail and revoke the grant at Google."""
-    # Email text was indexed from this mailbox; it goes with the connection.
-    # Done first and not swallowed: if it fails the user can simply retry.
+    # Account row first: index_email only keeps a write while the account is
+    # active (checked under a row lock), so once it is gone an in-flight sync
+    # or scan cannot re-add email documents. Then the email text indexed from
+    # this mailbox goes too, unswallowed: if it fails the user can retry.
+    await disconnect_account(conn, user.id)
     await delete_documents_for_user(conn, user.id, "email")
     await conn.execute(
         "UPDATE processed_emails SET rag_status = NULL WHERE user_id = $1", user.id
     )
-    await disconnect_account(conn, user.id)
 
 
 @router.get("/activity")
@@ -231,4 +234,6 @@ async def classify_test_email(
         )
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    if outcome in ("created", "updated") and application:
+        await safe_sync_application(conn, user.id, application["id"])
     return {**response, "outcome": outcome, "application": application}

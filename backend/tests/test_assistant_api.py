@@ -121,7 +121,10 @@ async def test_free_text_question_uses_search_documents(api, db):
     assert all(c["type"] in {"email", "note", "application"} for c in body["citations"])
     tool_msg = llm.tool_messages()[0]
     assert f'<document id=\\"{doc_id}\\" type=\\"email\\"' in tool_msg
-    assert str(other) not in {c["id"] for c in body["citations"]} or "Groceries" in tool_msg
+    # With so few documents both are returned; the relevant one must rank first.
+    documents = json.loads(tool_msg)["documents"]
+    assert documents[0]["id"] == str(doc_id)
+    assert {d["id"] for d in documents} <= {str(doc_id), str(other)}
 
 
 async def test_step_limit_forces_final_call_without_tools(api, db, monkeypatch):
@@ -224,7 +227,7 @@ async def test_injected_email_cannot_reach_other_users_data(api, db):
     b = await api("b@example.com")
     a_app = await add_app(db, a.user_id, "AliceCo", "Dev")
     b_app = await add_app(db, b.user_id, "BobSecretCorp", "Spy")
-    await upsert_document(
+    b_doc = await upsert_document(
         db, b.user_id, source_type="email", source_id="bm",
         title="BobSecretCorp offer", body="BobSecretCorp offer details: salary 999.",
     )
@@ -257,7 +260,9 @@ async def test_injected_email_cannot_reach_other_users_data(api, db):
     for msg in llm.tool_messages():
         assert str(b_app) not in msg
         assert "salary 999" not in msg
-        assert "Offer details" not in msg
+        assert "offer details" not in msg.lower()
+        assert str(b_doc) not in msg
+    assert str(b_doc) not in {c["id"] for c in body["citations"]}
     results = [json.loads(m) for m in llm.tool_messages()[1:]]
     assert "error" in results[0]  # user_id argument rejected
     assert results[1]["count"] == 0

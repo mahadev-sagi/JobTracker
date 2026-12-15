@@ -221,8 +221,11 @@ async def test_backfill_is_idempotent_and_user_scoped(db):
 
     assert await backfill_user(db, alice) == (2, 0)
     first = {r["source_id"]: r["id"] for r in await docs(db, alice)}
+    chunk_ids = {r["id"] for r in await db.fetch("SELECT id FROM rag_chunks")}
     assert await backfill_user(db, alice) == (2, 0)
     assert {r["source_id"]: r["id"] for r in await docs(db, alice)} == first
+    # Same chunk rows: nothing was deleted and re-embedded.
+    assert {r["id"] for r in await db.fetch("SELECT id FROM rag_chunks")} == chunk_ids
     assert len(first) == 2
     assert await docs(db, bob) == []
     total = await db.fetchval("SELECT count(*) FROM rag_chunks WHERE user_id = $1", alice)
