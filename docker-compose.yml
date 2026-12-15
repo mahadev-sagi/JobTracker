@@ -14,7 +14,7 @@ services:
   # PostgreSQL 16
   # ---------------------------------------------------------------------------
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: jobtracker-db
     restart: unless-stopped
     env_file:

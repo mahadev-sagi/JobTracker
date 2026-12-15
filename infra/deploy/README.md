@@ -130,6 +130,22 @@ sudo docker compose exec -T db pg_restore -U jobtracker -d jobtracker --clean --
 sudo docker compose restart backend
 ```
 
+**Upgrading an existing volume to the pgvector image.** The database image
+changed from `postgres:16-alpine` (musl) to `pgvector/pgvector:pg16` (Debian,
+glibc). Same Postgres major version, so the data directory is compatible, but
+the two libcs can sort text differently, which silently invalidates text
+indexes. Do this once on a server that already has data:
+
+```bash
+sudo ./backup.sh                                   # take a backup first
+sudo docker compose pull db && sudo docker compose up -d db
+sudo docker compose exec db psql -U jobtracker -d jobtracker -c 'REINDEX DATABASE jobtracker;'
+sudo docker compose exec db psql -U jobtracker -d jobtracker -c 'ALTER DATABASE jobtracker REFRESH COLLATION VERSION;'
+sudo docker compose restart backend                # applies migration 005
+```
+
+Fresh installs need none of this.
+
 **Roll back** a bad release: set `IMAGE_TAG` in `.env` to an earlier
 commit's full SHA (every image is also tagged by commit), then
 `sudo docker compose up -d`. Set it back to `latest` to resume updates.

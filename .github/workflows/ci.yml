@@ -13,7 +13,7 @@ jobs:
     services:
       # The API and email-processing tests run against a real database.
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
