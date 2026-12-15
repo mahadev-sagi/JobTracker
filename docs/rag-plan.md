@@ -134,7 +134,7 @@ is idempotent.
 
 ---
 
-### - [ ] Phase 4: Retrieval
+### - [x] Phase 4: Retrieval
 
 **Depends on:** 2
 
