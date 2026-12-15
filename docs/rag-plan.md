@@ -176,7 +176,7 @@ excluded, and that the schemas validate.
 
 ---
 
-### - [ ] Phase 6: Ask endpoint (orchestration)
+### - [x] Phase 6: Ask endpoint (orchestration)
 
 **Depends on:** 4, 5
 
