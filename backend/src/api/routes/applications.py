@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from src.api.dependencies import CurrentUser, get_current_user, get_db
 from src.core.state_machine import ApplicationStatus, can_transition, transition
 from src.db.models import ApplicationCreate, ApplicationResponse, ApplicationUpdate
+from src.rag.sync import safe_sync_application
 
 logger = logging.getLogger(__name__)
 
@@ -238,6 +239,7 @@ async def create_application(
         payload.notes,
     )
     logger.info("Created application %s for %s at %s", row["id"], payload.role, payload.company)
+    await safe_sync_application(conn, user.id, row["id"])
     return dict(row)
 
 
@@ -327,6 +329,7 @@ async def update_application(
         )
 
     logger.info("Updated application %s", app_id)
+    await safe_sync_application(conn, user.id, app_id)
     return dict(row)
 
 
@@ -368,4 +371,5 @@ async def delete_application(
         )
 
     logger.info("Deleted application %s (hard=%s)", app_id, hard)
+    await safe_sync_application(conn, user.id, app_id)  # row gone: drops the doc
     return None

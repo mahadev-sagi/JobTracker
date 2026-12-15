@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from src.api.dependencies import CurrentUser, get_current_user, get_db
 from src.db.models import ApplicationResponse, ListingResponse
+from src.rag.sync import safe_sync_application
 
 logger = logging.getLogger(__name__)
 
@@ -102,4 +103,5 @@ async def apply_to_listing(
         ) from exc
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found.")
+    await safe_sync_application(conn, user.id, row["id"])
     return dict(row)

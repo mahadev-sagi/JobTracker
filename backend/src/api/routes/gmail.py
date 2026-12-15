@@ -24,6 +24,7 @@ from src.email_pipeline.backfill import run_scan
 from src.email_pipeline.extractor import extract_application_event
 from src.email_pipeline.processing import handle_event
 from src.email_pipeline.schemas import status_for_event
+from src.rag.store import delete_documents_for_user
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +151,12 @@ async def disconnect(
     conn: Connection = Depends(get_db),
 ):
     """Stop reading this user's mail and revoke the grant at Google."""
+    # Email text was indexed from this mailbox; it goes with the connection.
+    # Done first and not swallowed: if it fails the user can simply retry.
+    await delete_documents_for_user(conn, user.id, "email")
+    await conn.execute(
+        "UPDATE processed_emails SET rag_status = NULL WHERE user_id = $1", user.id
+    )
     await disconnect_account(conn, user.id)
 
 
