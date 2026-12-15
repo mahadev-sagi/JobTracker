@@ -40,14 +40,17 @@ class Settings(BaseSettings):
     # (LLM_BASE_URL / LLM_API_KEY). "hashing" is an offline, deterministic
     # bag-of-words embedder for tests and evals; never use it in production.
     EMBEDDING_PROVIDER: str = "openai"
-    EMBEDDING_MODEL: str = "text-embedding-004"
+    # text-embedding-004 was shut down by Google on 2026-01-14. gemini-embedding-001
+    # defaults to 3072 dimensions, so EMBEDDING_SEND_DIMENSIONS asks for 768.
+    # Verified live on 2026-12-15 (backend/tests/rag_eval, RAG_EVAL_LIVE=1).
+    EMBEDDING_MODEL: str = "gemini-embedding-001"
     # Must match the pgvector column width created by the RAG migration.
     EMBEDDING_DIM: int = 768
     # Inputs per embeddings request; providers cap batch size.
     EMBEDDING_BATCH_SIZE: int = 64
     # Also send `dimensions=EMBEDDING_DIM` with each request. Only needed for
     # models that default to a different width and support truncation.
-    EMBEDDING_SEND_DIMENSIONS: bool = False
+    EMBEDDING_SEND_DIMENSIONS: bool = True
     # Per-request timeout and an overall deadline for one embed() call
     # (all batches and retries). The SDK's own retries are disabled so the
     # explicit retry loop is the only layer.
