@@ -231,7 +231,7 @@ assertion passes, and the hit rate is printed in the test output.
 
 ---
 
-### - [ ] Phase 9: CI/CD
+### - [x] Phase 9: CI/CD
 
 **Depends on:** 8 (owned by the deployer agent)
 
