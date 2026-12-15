@@ -88,10 +88,21 @@ class OpenAICompatibleEmbedder:
             self._client = AsyncOpenAI(
                 api_key=settings.llm_api_key,
                 base_url=settings.llm_base_url,
+                timeout=settings.EMBEDDING_TIMEOUT_SECONDS,
+                max_retries=0,  # our loop in _embed_batch is the only retry layer
             )
         return self._client
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
+        try:
+            return await asyncio.wait_for(
+                self._embed_all(texts),
+                timeout=get_settings().EMBEDDING_TOTAL_TIMEOUT_SECONDS,
+            )
+        except TimeoutError as exc:
+            raise EmbeddingError("Embedding call exceeded its total deadline") from exc
+
+    async def _embed_all(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self._batch_size):
             batch = texts[start : start + self._batch_size]

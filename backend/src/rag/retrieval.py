@@ -13,10 +13,14 @@ is excluded too, which keeps this fail-closed.
 
 HNSW trade-off: the index is global, and Postgres applies WHERE filters after
 the index scan, so a selective ``user_id`` filter can starve the result set
-(only ``hnsw.ef_search`` candidates are visited). We raise ``ef_search`` with
-``SET LOCAL`` inside a transaction. For small per-user corpora the planner
-prefers the ``rag_chunks_user`` index plus an exact sort, which is always
-correct; the larger ef_search only matters once the table is big.
+(only ``hnsw.ef_search`` candidates are visited), and asyncpg prepared
+statements may settle on a generic plan that always uses HNSW. The installed
+pgvector is >= 0.8, so inside the transaction we ``SET LOCAL`` both a larger
+``hnsw.ef_search`` and ``hnsw.iterative_scan = relaxed_order``: the scan keeps
+visiting the index until LIMIT matching rows are found (bounded by
+``hnsw.max_scan_tuples``). Relaxed order may return rows slightly out of
+order, which is fine: the pool is 4x k and results are re-sorted in Python.
+Correctness therefore does not depend on the planner's choice.
 """
 
 from __future__ import annotations
@@ -36,7 +40,7 @@ from src.rag.store import SOURCE_TYPES, vector_literal
 
 POOL_MULTIPLIER = 4
 MAX_CHUNKS_PER_DOCUMENT = 3
-HNSW_EF_SEARCH = 100
+HNSW_EF_SEARCH = 200
 # Additive boosts on cosine similarity (range -1..1, typically 0.1..0.6 for
 # real text). Modest on purpose: the company name should break near-ties and
 # lift an on-topic document, not rescue an irrelevant one.
@@ -116,6 +120,7 @@ async def retrieve(
     pool = k * POOL_MULTIPLIER
     async with conn.transaction():
         await conn.execute(f"SET LOCAL hnsw.ef_search = {HNSW_EF_SEARCH}")
+        await conn.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
         rows = await conn.fetch(
             """
             SELECT c.id AS chunk_id, c.document_id, c.text,

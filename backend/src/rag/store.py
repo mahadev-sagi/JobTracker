@@ -48,6 +48,8 @@ async def upsert_document(
     """Insert or update a document and (re)build its chunks if the body changed."""
     _check_source_type(source_type)
     metadata_json = json.dumps(metadata or {})
+    # Cap size before hashing so the stored body, hash and chunks agree.
+    body = body[: get_settings().RAG_MAX_BODY_CHARS]
     body_hash = hashlib.sha256(body.encode("utf-8")).hexdigest()
 
     if application_id is not None:

@@ -218,3 +218,15 @@ async def test_delete_documents_for_user_scoped(db):
     assert await delete_documents_for_user(db, a) == 1
     assert await counts(db) == (1, 1)
     assert await db.fetchval("SELECT user_id FROM rag_chunks") == b
+
+
+@pytest.mark.asyncio
+async def test_body_truncated_to_max_chars(db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "RAG_MAX_BODY_CHARS", 100)
+    u = await make_user(db)
+    doc = await upsert_document(
+        db, u, source_type="email", source_id="big", body="word " * 200,
+        embedder=HashingEmbedder(),
+    )
+    body = await db.fetchval("SELECT body FROM rag_documents WHERE id=$1", doc)
+    assert len(body) == 100

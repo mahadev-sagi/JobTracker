@@ -213,3 +213,31 @@ def test_get_embedder_selects_provider(monkeypatch):
     assert isinstance(get_embedder(), HashingEmbedder)
     monkeypatch.setattr(settings, "EMBEDDING_PROVIDER", "openai")
     assert isinstance(get_embedder(), OpenAICompatibleEmbedder)
+
+
+def test_client_built_with_timeout_and_no_sdk_retries(monkeypatch):
+    captured = {}
+
+    class FakeOpenAI:
+        def __init__(self, **kw):
+            captured.update(kw)
+
+    monkeypatch.setattr("src.rag.embeddings.AsyncOpenAI", FakeOpenAI)
+    OpenAICompatibleEmbedder(model="m", dim=DIM)._get_client()
+    assert captured["max_retries"] == 0
+    assert captured["timeout"] == get_settings().EMBEDDING_TIMEOUT_SECONDS
+
+
+@pytest.mark.asyncio
+async def test_total_deadline_on_hanging_provider(monkeypatch):
+    import asyncio
+
+    from src.rag.embeddings import EmbeddingError
+
+    monkeypatch.setattr(get_settings(), "EMBEDDING_TOTAL_TIMEOUT_SECONDS", 0.05)
+
+    async def hang(**kw):
+        await asyncio.sleep(10)
+
+    with pytest.raises(EmbeddingError, match="deadline"):
+        await _openai_embedder(_client(hang)).embed(["x"])

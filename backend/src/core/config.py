@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     # Also send `dimensions=EMBEDDING_DIM` with each request. Only needed for
     # models that default to a different width and support truncation.
     EMBEDDING_SEND_DIMENSIONS: bool = False
+    # Per-request timeout and an overall deadline for one embed() call
+    # (all batches and retries). The SDK's own retries are disabled so the
+    # explicit retry loop is the only layer.
+    EMBEDDING_TIMEOUT_SECONDS: float = 10.0
+    EMBEDDING_TOTAL_TIMEOUT_SECONDS: float = 30.0
+    # Documents longer than this are truncated before hashing and chunking.
+    RAG_MAX_BODY_CHARS: int = 20000
 
     # ── Assistant (POST /api/assistant/ask) ─────────────────────────────
     # Model steps per question before it must answer with what it has.
