@@ -110,7 +110,7 @@ path takes `user_id` explicitly.
 
 ---
 
-### - [ ] Phase 3: Ingestion hooks and backfill
+### - [x] Phase 3: Ingestion hooks and backfill
 
 **Depends on:** 2
 
