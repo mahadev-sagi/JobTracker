@@ -62,7 +62,7 @@ including a new test that checks the extension exists.
 
 ---
 
-### - [ ] Phase 1: Embedding provider
+### - [x] Phase 1: Embedding provider
 
 **Depends on:** none
 
