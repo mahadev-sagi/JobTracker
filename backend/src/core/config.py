@@ -35,6 +35,20 @@ class Settings(BaseSettings):
     # flash-lite carries a far higher free-tier request quota than full flash.
     LLM_MODEL: str = "gemini-3.1-flash-lite"
 
+    # ── Embeddings (RAG) ────────────────────────────────────────────────
+    # "openai" calls the same OpenAI-compatible endpoint as the LLM above
+    # (LLM_BASE_URL / LLM_API_KEY). "hashing" is an offline, deterministic
+    # bag-of-words embedder for tests and evals; never use it in production.
+    EMBEDDING_PROVIDER: str = "openai"
+    EMBEDDING_MODEL: str = "text-embedding-004"
+    # Must match the pgvector column width created by the RAG migration.
+    EMBEDDING_DIM: int = 768
+    # Inputs per embeddings request; providers cap batch size.
+    EMBEDDING_BATCH_SIZE: int = 64
+    # Also send `dimensions=EMBEDDING_DIM` with each request. Only needed for
+    # models that default to a different width and support truncation.
+    EMBEDDING_SEND_DIMENSIONS: bool = False
+
     # ── OpenAI (legacy aliases) ─────────────────────────────────────────
     # Retained so existing .env files keep working; LLM_* takes precedence.
     OPENAI_API_KEY: str = ""
