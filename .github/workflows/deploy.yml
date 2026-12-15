@@ -1,8 +1,17 @@
 name: Build images
 
-# Builds the production images after CI passes on main and pushes them to
-# GitHub Container Registry. The server pulls them itself (infra/deploy/
-# update.sh), so this workflow needs no server access or cloud credentials.
+# After CI passes on main:
+#   1. images             build both images and push them to GHCR (tagged by SHA)
+#   2. deploy-staging     environment "staging": AWS OIDC, then SSM runs
+#                         infra/deploy/update.sh <sha> on the staging instance
+#   3. smoke-staging      wait for /health, POST /api/assistant/ask, expect 200
+#   4. deploy-production  environment "production" (required reviewers), only
+#                         after 2 and 3 succeed
+#
+# No long-lived AWS keys: jobs assume IAM roles through GitHub's OIDC provider.
+# Setup (roles, variables, secrets, environments): infra/deploy/README.md,
+# section "CI/CD". Deploy jobs are skipped, not failed, until the role
+# variables exist.
 
 on:
   workflow_run:
@@ -13,7 +22,10 @@ on:
 
 permissions:
   contents: read
-  packages: write
+
+env:
+  # The commit CI tested (workflow_run) or the commit a manual run was started on.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   images:
@@ -21,6 +33,10 @@ jobs:
     # Manual runs build whatever is selected; automatic runs only after green CI.
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         include:
@@ -35,7 +51,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           # For workflow_run, build the commit CI tested, not whatever is newest.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.DEPLOY_SHA }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -61,8 +77,184 @@ jobs:
           push: true
           tags: |
             ${{ steps.image.outputs.ref }}:latest
-            ${{ steps.image.outputs.ref }}:${{ github.event.workflow_run.head_sha || github.sha }}
+            ${{ steps.image.outputs.ref }}:${{ env.DEPLOY_SHA }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy-skipped:
+    name: Deploy not configured
+    needs: images
+    if: needs.images.result == 'success' && vars.AWS_STAGING_ROLE_ARN == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Explain skip
+        run: |
+          echo "::notice::Images were built, but deploy jobs are skipped: the repository variable AWS_STAGING_ROLE_ARN is not set. See infra/deploy/README.md, section CI/CD."
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: images
+    # Only the main branch deploys. vars.AWS_STAGING_ROLE_ARN must be a
+    # repository-level variable here: job conditions cannot read environment
+    # variables.
+    if: >-
+      needs.images.result == 'success'
+      && vars.AWS_STAGING_ROLE_ARN != ''
+      && (github.event_name == 'workflow_run' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    permissions:
+      id-token: write # request the OIDC token; no access keys anywhere
+      contents: read
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - name: Checkout deploy scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Check configuration
+        env:
+          INSTANCE_ID: ${{ vars.STAGING_INSTANCE_ID }}
+          AWS_REGION_VAR: ${{ vars.AWS_REGION }}
+        run: |
+          for name in INSTANCE_ID AWS_REGION_VAR; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing variable for $name (STAGING_INSTANCE_ID / AWS_REGION); see infra/deploy/README.md"
+              exit 1
+            fi
+          done
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_STAGING_ROLE_ARN }}
+          role-session-name: gha-staging-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # update.sh pulls the repo, pulls the images tagged with this commit
+      # (pgvector/pgvector:pg16 for the db comes from docker-compose.yml) and
+      # recreates changed containers. The backend applies migrations at startup,
+      # including 005, which runs CREATE EXTENSION IF NOT EXISTS vector.
+      # flock shares the lock with the cron job so the two never overlap.
+      - name: Deploy this commit via SSM
+        env:
+          INSTANCE_ID: ${{ vars.STAGING_INSTANCE_ID }}
+        run: |
+          bash .github/scripts/ssm_run.sh "$INSTANCE_ID" \
+            "cd /opt/jobtracker/infra/deploy && flock /run/jobtracker-update.lock ./update.sh $DEPLOY_SHA" 900
+
+      - name: Wait for /health
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+        run: bash .github/scripts/smoke_test.sh health "$BASE_URL"
+
+      - name: Verify the pgvector extension
+        env:
+          INSTANCE_ID: ${{ vars.STAGING_INSTANCE_ID }}
+        run: |
+          cmd=$(cat <<'EOF'
+          cd /opt/jobtracker/infra/deploy && docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dx vector"' | tee /dev/stderr | grep -q ' vector '
+          EOF
+          )
+          bash .github/scripts/ssm_run.sh "$INSTANCE_ID" "$cmd" 120
+
+  smoke-staging:
+    name: Smoke test staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout smoke test
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: POST /api/assistant/ask
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+          SMOKE_SESSION_COOKIE: ${{ secrets.STAGING_SMOKE_SESSION_COOKIE }}
+        run: |
+          bash .github/scripts/smoke_test.sh health "$BASE_URL"
+          bash .github/scripts/smoke_test.sh ask "$BASE_URL"
+
+  deploy-production:
+    name: Deploy to production
+    needs: [deploy-staging, smoke-staging]
+    if: >-
+      needs.deploy-staging.result == 'success'
+      && needs.smoke-staging.result == 'success'
+      && vars.AWS_PROD_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Required reviewers on this environment pause the job until someone approves.
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout deploy scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Check configuration
+        env:
+          INSTANCE_ID: ${{ vars.PROD_INSTANCE_ID }}
+          AWS_REGION_VAR: ${{ vars.AWS_REGION }}
+          BASE_URL: ${{ vars.PROD_URL }}
+        run: |
+          for name in INSTANCE_ID AWS_REGION_VAR BASE_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing variable for $name (PROD_INSTANCE_ID / AWS_REGION / PROD_URL); see infra/deploy/README.md"
+              exit 1
+            fi
+          done
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PROD_ROLE_ARN }}
+          role-session-name: gha-production-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy this commit via SSM
+        env:
+          INSTANCE_ID: ${{ vars.PROD_INSTANCE_ID }}
+        run: |
+          bash .github/scripts/ssm_run.sh "$INSTANCE_ID" \
+            "cd /opt/jobtracker/infra/deploy && flock /run/jobtracker-update.lock ./update.sh $DEPLOY_SHA" 900
+
+      - name: Wait for /health
+        env:
+          BASE_URL: ${{ vars.PROD_URL }}
+        run: bash .github/scripts/smoke_test.sh health "$BASE_URL"
+
+      - name: Smoke test the assistant (if a production smoke session exists)
+        env:
+          BASE_URL: ${{ vars.PROD_URL }}
+          SMOKE_SESSION_COOKIE: ${{ secrets.PROD_SMOKE_SESSION_COOKIE }}
+        run: |
+          if [ -z "$SMOKE_SESSION_COOKIE" ]; then
+            echo "::notice::PROD_SMOKE_SESSION_COOKIE not set; only /health was checked on production"
+          else
+            bash .github/scripts/smoke_test.sh ask "$BASE_URL"
+          fi
