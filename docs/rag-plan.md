@@ -200,7 +200,7 @@ change tool use or leak another user's data.
 
 ---
 
-### - [ ] Phase 7: Frontend "Ask" panel
+### - [x] Phase 7: Frontend "Ask" panel
 
 **Depends on:** 6
 
