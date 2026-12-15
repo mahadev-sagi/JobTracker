@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     # models that default to a different width and support truncation.
     EMBEDDING_SEND_DIMENSIONS: bool = False
 
+    # ── Assistant (POST /api/assistant/ask) ─────────────────────────────
+    # Model steps per question before it must answer with what it has.
+    ASSISTANT_MAX_STEPS: int = 5
+    # Seconds allowed for each LLM request.
+    ASSISTANT_TIMEOUT_SECONDS: float = 30
+    # Questions per user per minute (in-process; resets on restart).
+    ASSISTANT_RATE_LIMIT_PER_MINUTE: int = 10
+
     # ── OpenAI (legacy aliases) ─────────────────────────────────────────
     # Retained so existing .env files keep working; LLM_* takes precedence.
     OPENAI_API_KEY: str = ""

@@ -95,6 +95,7 @@ async def require_same_origin_header(request: Request, call_next):
 # ---------------------------------------------------------------------------
 from src.api.routes import (  # noqa: E402
     applications,
+    assistant,
     auth,
     gmail,
     listings,
@@ -108,6 +109,7 @@ app.include_router(listings.router)
 app.include_router(gmail.router)
 app.include_router(webhooks.router)
 app.include_router(scraper.router)
+app.include_router(assistant.router)
 
 
 # ---------------------------------------------------------------------------
