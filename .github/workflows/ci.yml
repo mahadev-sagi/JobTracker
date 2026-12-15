@@ -1,19 +1,32 @@
 name: CI Pipeline
 
+# The workflow name is referenced by deploy.yml (workflow_run); keep it in sync.
+
 on:
   push:
     branches: [ main, dev ]
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+# Cancel superseded runs on pull requests. Runs on main/dev always finish,
+# because a finished CI on main is what triggers the image build and deploy.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend-test:
     name: Backend Lint & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
-      # The API and email-processing tests run against a real database.
+      # The API, email-processing and RAG tests run against a real database
+      # with the pgvector extension (migration 005).
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -25,6 +38,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/jobtracker_test
+      # Offline, deterministic embeddings and no real LLM credential in CI.
+      EMBEDDING_PROVIDER: hashing
+      OPENAI_API_KEY: mock-key-for-tests
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -34,6 +52,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
+          cache-dependency-path: backend/requirements.txt
 
       - name: Install dependencies
         run: |
@@ -45,16 +64,29 @@ jobs:
         run: |
           ruff check backend/src backend/tests backend/scripts
 
-      - name: Run Backend Tests
-        env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/jobtracker_test
-          OPENAI_API_KEY: mock-key-for-tests
+      - name: Run backend tests
+        # The RAG eval has its own step below so its result is easy to find.
         run: |
-          pytest backend/tests/ -v
+          pytest backend/tests/ --ignore=backend/tests/rag_eval -v
+
+      - name: RAG retrieval eval
+        run: |
+          set -o pipefail
+          status=0
+          pytest backend/tests/rag_eval -q -s 2>&1 | tee rag_eval.log || status=$?
+          {
+            echo "### RAG retrieval eval"
+            echo
+            echo '```'
+            grep -E 'Retrieval hit@' rag_eval.log || echo "No hit-rate line found in the eval output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   frontend-test:
-    name: Frontend Lint & Build
+    name: Frontend Lint, Test & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -70,6 +102,14 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
-      - name: Type check
+      - name: Lint
+        working-directory: ./frontend
+        run: npm run lint
+
+      - name: Test
+        working-directory: ./frontend
+        run: npm run test
+
+      - name: Type check and build
         working-directory: ./frontend
         run: npm run build

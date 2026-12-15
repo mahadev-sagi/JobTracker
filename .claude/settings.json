@@ -1,0 +1,75 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd backend && .venv/Scripts/python.exe -m pytest*)",
+      "Bash(cd backend && .venv/Scripts/python.exe -m ruff check*)",
+      "Bash(cd backend && \"$PY\" -m pytest*)",
+      "Bash(cd backend && \"$PY\" -m ruff check*)",
+      "Bash(backend/.venv/Scripts/python.exe -m pytest*)",
+      "Bash(backend/.venv/Scripts/python.exe -m ruff check*)",
+      "Bash(backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt*)",
+      "Bash(export TEST_DATABASE_URL=postgresql://jobtracker:jobtracker_test@127.0.0.1:5434/jobtracker_test*)",
+      "Bash(cd frontend && npm.cmd ci)",
+      "Bash(cd frontend && npm.cmd run lint)",
+      "Bash(cd frontend && npm.cmd run build)",
+      "Bash(cd frontend && npm.cmd run test*)",
+      "Bash(npm.cmd run lint)",
+      "Bash(npm.cmd run build)",
+      "Bash(npm.cmd run test*)",
+      "Bash(npm run lint)",
+      "Bash(npm run build)",
+      "Bash(npm run test*)",
+      "Bash(docker compose up*)",
+      "Bash(docker compose --profile test up -d testdb)",
+      "Bash(docker compose exec -T testdb createdb -U jobtracker jobtracker_test_*)",
+      "Bash(docker start jobtracker-testdb)",
+      "Bash(docker exec jobtracker-testdb createdb -U jobtracker jobtracker_test_*)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose logs*)",
+      "Bash(docker compose restart backend)",
+      "Bash(docker compose stop*)",
+      "Bash(docker compose down)",
+      "Bash(bash .claude/hooks/verify.sh*)",
+      "Bash(actionlint*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch*)",
+      "Bash(git switch*)",
+      "Bash(git checkout -b *)",
+      "Bash(git fetch*)",
+      "Bash(git pull --ff-only*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git merge*)",
+      "Bash(git worktree*)",
+      "Bash(git rev-parse*)",
+      "Bash(git push -u origin feature/*)",
+      "Bash(git push origin feature/*)",
+      "Bash(git push -u origin rag-automation-setup)"
+    ],
+    "deny": [
+      "Bash(aws * delete*)",
+      "Bash(terraform destroy*)",
+      "Bash(git push --force*)",
+      "Bash(git push * main*)",
+      "Read(./.env*)",
+      "Read(./infra/deploy/.env)",
+      "Read(./backend/secrets/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify.sh\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}

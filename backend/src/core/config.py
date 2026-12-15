@@ -35,6 +35,35 @@ class Settings(BaseSettings):
     # flash-lite carries a far higher free-tier request quota than full flash.
     LLM_MODEL: str = "gemini-3.1-flash-lite"
 
+    # ── Embeddings (RAG) ────────────────────────────────────────────────
+    # "openai" calls the same OpenAI-compatible endpoint as the LLM above
+    # (LLM_BASE_URL / LLM_API_KEY). "hashing" is an offline, deterministic
+    # bag-of-words embedder for tests and evals; never use it in production.
+    EMBEDDING_PROVIDER: str = "openai"
+    EMBEDDING_MODEL: str = "text-embedding-004"
+    # Must match the pgvector column width created by the RAG migration.
+    EMBEDDING_DIM: int = 768
+    # Inputs per embeddings request; providers cap batch size.
+    EMBEDDING_BATCH_SIZE: int = 64
+    # Also send `dimensions=EMBEDDING_DIM` with each request. Only needed for
+    # models that default to a different width and support truncation.
+    EMBEDDING_SEND_DIMENSIONS: bool = False
+    # Per-request timeout and an overall deadline for one embed() call
+    # (all batches and retries). The SDK's own retries are disabled so the
+    # explicit retry loop is the only layer.
+    EMBEDDING_TIMEOUT_SECONDS: float = 10.0
+    EMBEDDING_TOTAL_TIMEOUT_SECONDS: float = 30.0
+    # Documents longer than this are truncated before hashing and chunking.
+    RAG_MAX_BODY_CHARS: int = 20000
+
+    # ── Assistant (POST /api/assistant/ask) ─────────────────────────────
+    # Model steps per question before it must answer with what it has.
+    ASSISTANT_MAX_STEPS: int = 5
+    # Seconds allowed for each LLM request.
+    ASSISTANT_TIMEOUT_SECONDS: float = 30
+    # Questions per user per minute (in-process; resets on restart).
+    ASSISTANT_RATE_LIMIT_PER_MINUTE: int = 10
+
     # ── OpenAI (legacy aliases) ─────────────────────────────────────────
     # Retained so existing .env files keep working; LLM_* takes precedence.
     OPENAI_API_KEY: str = ""

@@ -1,0 +1,226 @@
+{
+  "users": {
+    "alice": "alice@example.com",
+    "bob": "bob@example.com"
+  },
+  "applications": [
+    {
+      "doc_id": "a-app-northwind-sys",
+      "user": "alice",
+      "company": "Northwind Systems",
+      "role": "Backend Engineer",
+      "status": "APPLIED",
+      "notes": "Referred by Marcus Lee from my old team. Target salary range 140-160k. Follow up if no reply by end of month."
+    },
+    {
+      "doc_id": "a-app-northwind-log",
+      "user": "alice",
+      "company": "Northwind Logistics",
+      "role": "Data Analyst",
+      "status": "OA_RECEIVED",
+      "notes": "Not the same company as Northwind Systems. Routing optimisation team. SQL heavy assessment expected."
+    },
+    {
+      "doc_id": "a-app-fabrikam",
+      "user": "alice",
+      "company": "Fabrikam Labs",
+      "role": "Machine Learning Engineer",
+      "status": "INTERVIEW_SCHEDULED",
+      "notes": "Panel with the research team. Prep transformers, evaluation metrics and system design for model serving."
+    },
+    {
+      "doc_id": "a-app-contoso",
+      "user": "alice",
+      "company": "Contoso Health",
+      "role": "Software Engineer",
+      "status": "REJECTED",
+      "notes": "Rejected after the resume screen. Reapply in six months."
+    },
+    {
+      "doc_id": "a-app-tailspin",
+      "user": "alice",
+      "company": "Tailspin Toys",
+      "role": "Platform Engineer",
+      "status": "OFFERED",
+      "notes": "Verbal offer from Raj. Negotiating equity and a higher sign-on bonus. Compare with Fabrikam before deciding."
+    },
+    {
+      "doc_id": "a-app-wingtip",
+      "user": "alice",
+      "company": "Wingtip Payments",
+      "role": "Frontend Engineer",
+      "status": "APPLIED",
+      "notes": "Met their recruiter at the university career fair in October."
+    },
+    {
+      "doc_id": "b-app-northwind-sys",
+      "user": "bob",
+      "company": "Northwind Systems",
+      "role": "Site Reliability Engineer",
+      "status": "REJECTED",
+      "notes": "Cold application, no referral."
+    },
+    {
+      "doc_id": "b-app-initech",
+      "user": "bob",
+      "company": "Initech",
+      "role": "Security Engineer",
+      "status": "INTERVIEW_SCHEDULED",
+      "notes": "Interviewers are on the appsec team. Review threat modelling and OWASP top ten."
+    },
+    {
+      "doc_id": "b-app-globex",
+      "user": "bob",
+      "company": "Globex Corporation",
+      "role": "Product Manager",
+      "status": "REJECTED",
+      "notes": "Second round went badly, the case study was weak."
+    },
+    {
+      "doc_id": "b-app-tailspin",
+      "user": "bob",
+      "company": "Tailspin Toys",
+      "role": "DevOps Engineer",
+      "status": "OFFERED",
+      "notes": "Offer in hand, leaning towards accepting."
+    }
+  ],
+  "emails": [
+    {
+      "doc_id": "a-em-northwind-sys-confirm",
+      "user": "alice",
+      "app": "a-app-northwind-sys",
+      "subject": "Thank you for applying to Northwind Systems",
+      "sender": "no-reply@us.greenhouse-mail.example.com",
+      "body": "Thank you for applying to Northwind Systems! We have received your application for the Backend Engineer position and our recruiting team will review it carefully.\n\nIf your background is a match we will reach out within two weeks to talk about next steps. In the meantime you can check your application status in the candidate portal.\n\nBest regards,\nThe Northwind Systems Talent Team\n\nThis message was sent by Greenhouse on behalf of Northwind Systems. You are receiving it because you submitted an application. To unsubscribe from candidate notifications click here."
+    },
+    {
+      "doc_id": "a-em-northwind-log-confirm",
+      "user": "alice",
+      "app": "a-app-northwind-log",
+      "subject": "Thank you for applying to Northwind Logistics",
+      "sender": "no-reply@us.greenhouse-mail.example.com",
+      "body": "Thank you for applying to Northwind Logistics! We have received your application for the Data Analyst position and our recruiting team will review it carefully.\n\nIf your background is a match we will reach out within two weeks to talk about next steps. In the meantime you can check your application status in the candidate portal.\n\nBest regards,\nThe Northwind Logistics Talent Team\n\nThis message was sent by Greenhouse on behalf of Northwind Logistics. You are receiving it because you submitted an application. To unsubscribe from candidate notifications click here."
+    },
+    {
+      "doc_id": "a-em-contoso-confirm",
+      "user": "alice",
+      "app": "a-app-contoso",
+      "subject": "Thank you for applying to Contoso Health",
+      "sender": "no-reply@us.greenhouse-mail.example.com",
+      "body": "Thank you for applying to Contoso Health! We have received your application for the Software Engineer position and our recruiting team will review it carefully.\n\nIf your background is a match we will reach out within two weeks to talk about next steps. In the meantime you can check your application status in the candidate portal.\n\nBest regards,\nThe Contoso Health Talent Team\n\nThis message was sent by Greenhouse on behalf of Contoso Health. You are receiving it because you submitted an application. To unsubscribe from candidate notifications click here."
+    },
+    {
+      "doc_id": "a-em-wingtip-confirm",
+      "user": "alice",
+      "app": "a-app-wingtip",
+      "subject": "We got your application - Wingtip Payments",
+      "sender": "jobs@lever.example.com",
+      "body": "Hi Alice,\n\nThanks for your interest in Wingtip Payments. Your application for Frontend Engineer is in and a member of our team will take a look soon.\n\nCheers,\nWingtip Payments Recruiting\n\nPowered by Lever. Wingtip Payments is an equal opportunity employer."
+    },
+    {
+      "doc_id": "a-em-northwind-log-oa",
+      "user": "alice",
+      "app": "a-app-northwind-log",
+      "subject": "Northwind Logistics: your online assessment",
+      "sender": "assessments@codetest.example.com",
+      "body": "Hello Alice,\n\nNorthwind Logistics has invited you to complete an online assessment for the Data Analyst role. The test has three SQL questions and one short case and takes about 90 minutes. You must start the assessment before December 20 at 11:59 PM UTC; the link expires after that.\n\nTips: use a desktop browser, and make sure you will not be interrupted once you start.\n\nGood luck,\nCodeTest Assessments on behalf of Northwind Logistics"
+    },
+    {
+      "doc_id": "a-em-fabrikam-schedule",
+      "user": "alice",
+      "app": "a-app-fabrikam",
+      "subject": "Fabrikam Labs interview - ML Engineer",
+      "sender": "elena.petrova@fabrikam.example.com",
+      "body": "Hi Alice,\n\nGreat speaking with you last week. I would like to set up your panel interview for the Machine Learning Engineer role. Are you free on Wednesday, December 17 at 10:00 AM PST? The session runs three hours on Zoom and you will meet Dr. Hannah Cole and Tomas Berg from the research team.\n\nPlease reply to confirm.\n\nElena Petrova\nSenior Technical Recruiter | Fabrikam Labs\nelena.petrova@fabrikam.example.com | +1 (555) 010-4421"
+    },
+    {
+      "doc_id": "a-em-fabrikam-reschedule",
+      "user": "alice",
+      "app": "a-app-fabrikam",
+      "subject": "Re: Fabrikam Labs interview - ML Engineer",
+      "sender": "elena.petrova@fabrikam.example.com",
+      "body": "Hi Alice,\n\nApologies, Dr. Cole has a conflict. Could we move your panel to Thursday, December 18 at 1:00 PM PST instead? Same Zoom link. Let me know if that works.\n\nElena\n\nOn Mon, Dec 8, 2026 at 4:12 PM Alice <alice@example.com> wrote:\n> Wednesday works for me, thanks!\n>\n> On Mon, Dec 8, 2026 Elena Petrova wrote:\n> > Are you free on Wednesday, December 17 at 10:00 AM PST?"
+    },
+    {
+      "doc_id": "a-em-fabrikam-prep",
+      "user": "alice",
+      "app": "a-app-fabrikam",
+      "subject": "Fwd: what to expect at Fabrikam",
+      "sender": "sam.ortiz@example.org",
+      "body": "Hey, forwarding my notes from when I interviewed there last year. They love asking about how you would serve a model at low latency and how you would evaluate drift. Bring a project to talk about. Good luck!\n\nSam Ortiz\nSent from my phone\n\n---------- Forwarded message ----------\nFrom: Fabrikam Labs Recruiting\nSubject: Interview format\nThe loop has a coding round, a design round and a research discussion."
+    },
+    {
+      "doc_id": "a-em-contoso-reject",
+      "user": "alice",
+      "app": "a-app-contoso",
+      "subject": "Update on your application to Contoso Health",
+      "sender": "careers@contoso-health.example.com",
+      "body": "Dear Alice,\n\nThank you for your interest in Contoso Health and for the time you spent applying. After careful consideration we have decided to move forward with other candidates whose experience more closely matches our current needs. We will keep your resume on file.\n\nWe wish you every success.\n\nSincerely,\nContoso Health Talent Acquisition"
+    },
+    {
+      "doc_id": "a-em-tailspin-call",
+      "user": "alice",
+      "app": "a-app-tailspin",
+      "subject": "Phone screen with Tailspin Toys",
+      "sender": "raj.anand@tailspin.example.com",
+      "body": "Hi Alice,\n\nThis is Raj Anand, engineering manager at Tailspin Toys. Can we schedule a 30 minute phone screen for the Platform Engineer role on Tuesday, December 9 at 4:00 PM Central? I will call the number on your resume.\n\nRaj Anand\nEngineering Manager, Platform\nTailspin Toys"
+    },
+    {
+      "doc_id": "a-em-tailspin-offer",
+      "user": "alice",
+      "app": "a-app-tailspin",
+      "subject": "Offer of employment - Platform Engineer at Tailspin Toys",
+      "sender": "people@tailspin.example.com",
+      "body": "Dear Alice,\n\nWe are delighted to offer you the position of Platform Engineer at Tailspin Toys. The base salary is $165,000 per year plus 12,000 restricted stock units vesting over four years. Your proposed start date is February 2, 2027. Please sign and return the attached offer letter by January 9, 2027.\n\nCongratulations,\nMaya Brooks\nHead of People, Tailspin Toys\n\nThis offer is contingent on a background check."
+    },
+    {
+      "doc_id": "b-em-northwind-sys-confirm",
+      "user": "bob",
+      "app": "b-app-northwind-sys",
+      "subject": "Thank you for applying to Northwind Systems",
+      "sender": "no-reply@us.greenhouse-mail.example.com",
+      "body": "Thank you for applying to Northwind Systems! We have received your application for the Site Reliability Engineer position and our recruiting team will review it carefully.\n\nIf your background is a match we will reach out within two weeks to talk about next steps. In the meantime you can check your application status in the candidate portal.\n\nBest regards,\nThe Northwind Systems Talent Team\n\nThis message was sent by Greenhouse on behalf of Northwind Systems. You are receiving it because you submitted an application. To unsubscribe from candidate notifications click here."
+    },
+    {
+      "doc_id": "b-em-northwind-sys-reject",
+      "user": "bob",
+      "app": "b-app-northwind-sys",
+      "subject": "Your application to Northwind Systems",
+      "sender": "talent@northwind-systems.example.com",
+      "body": "Hi Bob,\n\nThank you for taking the time to apply for the Site Reliability Engineer position. Unfortunately we will not be moving forward with your candidacy at this time. We received a large number of applications and the decision was a difficult one.\n\nAll the best,\nNorthwind Systems Recruiting"
+    },
+    {
+      "doc_id": "b-em-initech-schedule",
+      "user": "bob",
+      "app": "b-app-initech",
+      "subject": "Initech interview invitation - Security Engineer",
+      "sender": "recruiting@initech.example.com",
+      "body": "Hi Bob,\n\nWe would like to invite you to a final interview for the Security Engineer role. Please join us on Friday, December 19 at 3:00 PM Eastern at our Boston office, or virtually if you prefer. You will meet Greg Holt, Director of Security, and Linh Tran.\n\nRegards,\nDana Whitfield\nTalent Partner, Initech\n(555) 010-7788"
+    },
+    {
+      "doc_id": "b-em-initech-oa",
+      "user": "bob",
+      "app": "b-app-initech",
+      "subject": "Initech security assessment",
+      "sender": "assessments@codetest.example.com",
+      "body": "Hello Bob,\n\nInitech has invited you to complete a take-home security assessment. It consists of reviewing a small web service for vulnerabilities and takes about 2 hours. Submit your write-up by December 12 at 5:00 PM EST.\n\nGood luck,\nCodeTest Assessments on behalf of Initech"
+    },
+    {
+      "doc_id": "b-em-globex-reject",
+      "user": "bob",
+      "app": "b-app-globex",
+      "subject": "Globex Corporation - Product Manager",
+      "sender": "hiring@globex.example.com",
+      "body": "Dear Bob,\n\nThank you for meeting with our product team. Following the second round we have decided not to extend an offer for the Product Manager position. We appreciated your thoughtful case study and encourage you to apply again in the future.\n\nKind regards,\nGlobex Corporation Hiring Team"
+    },
+    {
+      "doc_id": "b-em-tailspin-offer",
+      "user": "bob",
+      "app": "b-app-tailspin",
+      "subject": "Offer of employment - DevOps Engineer at Tailspin Toys",
+      "sender": "people@tailspin.example.com",
+      "body": "Dear Bob,\n\nWe are pleased to offer you the position of DevOps Engineer at Tailspin Toys with a base salary of $158,000 per year. Your start date would be March 2, 2027. Please return the signed letter by January 16, 2027.\n\nWarm regards,\nMaya Brooks\nHead of People, Tailspin Toys"
+    }
+  ]
+}

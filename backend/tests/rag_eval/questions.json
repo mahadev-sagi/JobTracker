@@ -1,0 +1,160 @@
+[
+  {
+    "user": "alice",
+    "question": "When is my interview with Fabrikam?",
+    "expected_doc_ids": [
+      "a-em-fabrikam-reschedule",
+      "a-em-fabrikam-schedule"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "what time did Fabrikam move my panel to",
+    "expected_doc_ids": [
+      "a-em-fabrikam-reschedule"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "Who is my recruiter at Fabrikam Labs and how do I reach her?",
+    "expected_doc_ids": [
+      "a-em-fabrikam-schedule",
+      "a-em-fabrikam-reschedule"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "How long is the Northwind Logistics online test and when does the link expire?",
+    "expected_doc_ids": [
+      "a-em-northwind-log-oa"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "Northwnd Logistics coding assessment deadline",
+    "expected_doc_ids": [
+      "a-em-northwind-log-oa"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "What is the base salary in my Tailspin offer?",
+    "expected_doc_ids": [
+      "a-em-tailspin-offer"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "By what date do I need to sign the Tailspin letter?",
+    "expected_doc_ids": [
+      "a-em-tailspin-offer"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "Did Contoso reject me?",
+    "expected_doc_ids": [
+      "a-em-contoso-reject"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "which company said they are going with other candidates",
+    "expected_doc_ids": [
+      "a-em-contoso-reject"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "who referred me to Northwind Systems",
+    "expected_doc_ids": [
+      "a-app-northwind-sys"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "did Wingtip Payments confirm they got my application",
+    "expected_doc_ids": [
+      "a-em-wingtip-confirm"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "phone screen with Raj",
+    "expected_doc_ids": [
+      "a-em-tailspin-call"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "anything scheduled for December 17?",
+    "expected_doc_ids": [
+      "a-em-fabrikam-schedule"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "what did I write down about negotiating equity",
+    "expected_doc_ids": [
+      "a-app-tailspin"
+    ]
+  },
+  {
+    "user": "alice",
+    "question": "Fabrikm Labs interview tips from my friend",
+    "expected_doc_ids": [
+      "a-em-fabrikam-prep"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "When is my Initech interview?",
+    "expected_doc_ids": [
+      "b-em-initech-schedule"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "Did Northwind Systems turn me down?",
+    "expected_doc_ids": [
+      "b-em-northwind-sys-reject"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "When would I start at Tailspin Toys?",
+    "expected_doc_ids": [
+      "b-em-tailspin-offer"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "why did Globex say no",
+    "expected_doc_ids": [
+      "b-em-globex-reject"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "how many hours is the Initech take-home and when is it due",
+    "expected_doc_ids": [
+      "b-em-initech-oa"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "Northwnd Systems application",
+    "expected_doc_ids": [
+      "b-em-northwind-sys-confirm",
+      "b-app-northwind-sys",
+      "b-em-northwind-sys-reject"
+    ]
+  },
+  {
+    "user": "bob",
+    "question": "what should I review before the appsec interviewers",
+    "expected_doc_ids": [
+      "b-app-initech"
+    ]
+  }
+]

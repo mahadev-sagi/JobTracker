@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import KanbanBoard from '../components/kanban/KanbanBoard';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import AskPanel from '../components/assistant/AskPanel';
 import AddApplicationDialog from '../components/common/AddApplicationDialog';
 import { useToast } from '../components/common/Toast';
 import { useApplications } from '../hooks/useApplications';
@@ -134,6 +135,8 @@ const Dashboard = () => {
           />
         </div>
       </div>
+
+      <AskPanel />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">

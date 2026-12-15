@@ -36,6 +36,7 @@ from src.email_pipeline.schemas import (
     EmailEventType,
     status_for_event,
 )
+from src.rag.sync import index_email, safe_sync_application
 
 logger = logging.getLogger(__name__)
 
@@ -352,13 +353,28 @@ async def _process_message(
         await record_processed(conn, user_id, message_id, thread_id, "ignored")
         return "ignored"
 
-    outcome, _ = await handle_event(
+    outcome, application = await handle_event(
         conn,
         user_id,
         event,
         message_id=message_id,
         thread_id=thread_id,
         subject=subject,
+    )
+    # RAG indexing runs after the transaction has committed and can never
+    # change the outcome: both helpers swallow their own errors.
+    if application is not None and outcome in ("created", "updated"):
+        await safe_sync_application(conn, user_id, application["id"])
+    await index_email(
+        conn,
+        user_id,
+        message_id=message_id,
+        thread_id=thread_id,
+        subject=subject,
+        body=body,
+        sender=sender,
+        event=event,
+        application_id=application["id"] if application else None,
     )
     return outcome
 

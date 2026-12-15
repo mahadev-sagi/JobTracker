@@ -19,6 +19,7 @@ from cryptography.fernet import Fernet
 # ENVIRONMENT=production. Set before anything reads settings.
 os.environ.update(
     ENVIRONMENT="test",
+    EMBEDDING_PROVIDER="hashing",
     ALLOWED_EMAILS="",
     ADMIN_EMAILS="",
     SCHEDULER_ENABLED="false",

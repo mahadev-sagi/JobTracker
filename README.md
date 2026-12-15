@@ -110,6 +110,7 @@ connection. State-changing API calls require the header
 | `GET /api/gmail/activity` | Recent emails acted on |
 | `POST /api/gmail/test` | Classify pasted email text (dry run by default) |
 | `POST /api/webhooks/gmail` | Pub/Sub push (bearer-authenticated) |
+| `POST /api/assistant/ask` | Ask about your job search: `{question}` returns `{answer, citations, tool_calls}` (rate limited, 503 if the LLM is down) |
 | `POST /api/scraper/run` | Admin: scrape now |
 | `GET /api/scraper/status` | Last scraper run |
 

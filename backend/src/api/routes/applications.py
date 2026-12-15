@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from src.api.dependencies import CurrentUser, get_current_user, get_db
 from src.core.state_machine import ApplicationStatus, can_transition, transition
 from src.db.models import ApplicationCreate, ApplicationResponse, ApplicationUpdate
+from src.rag.sync import safe_sync_application
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +31,12 @@ router = APIRouter(prefix="/api/applications", tags=["Applications"])
 # Must be defined BEFORE /{app_id} to avoid route shadowing.
 # ---------------------------------------------------------------------------
 
-@router.get("/stats/summary")
-async def get_stats_summary(
-    user: CurrentUser = Depends(get_current_user),
-    conn: Connection = Depends(get_db),
-):
-    """Return application counts grouped by status for the dashboard."""
+async def compute_stats(conn: Connection, user_id: UUID) -> dict:
+    """Application counts grouped by status for one user.
+
+    Shared by the dashboard route and the assistant's get_stats tool so the
+    two can never disagree about what "applied" or "interviews" means.
+    """
     rows = await conn.fetch(
         """
         SELECT status, COUNT(*)::int AS count
@@ -44,7 +45,7 @@ async def get_stats_summary(
         GROUP BY status
         ORDER BY status
         """,
-        user.id,
+        user_id,
     )
     # Build a dict that always includes every valid status (zero-filled).
     summary: dict[str, int] = {s.value: 0 for s in ApplicationStatus}
@@ -68,6 +69,15 @@ async def get_stats_summary(
         "rejected": rejected,
         "by_status": summary,
     }
+
+
+@router.get("/stats/summary")
+async def get_stats_summary(
+    user: CurrentUser = Depends(get_current_user),
+    conn: Connection = Depends(get_db),
+):
+    """Return application counts grouped by status for the dashboard."""
+    return await compute_stats(conn, user.id)
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +239,7 @@ async def create_application(
         payload.notes,
     )
     logger.info("Created application %s for %s at %s", row["id"], payload.role, payload.company)
+    await safe_sync_application(conn, user.id, row["id"])
     return dict(row)
 
 
@@ -318,6 +329,7 @@ async def update_application(
         )
 
     logger.info("Updated application %s", app_id)
+    await safe_sync_application(conn, user.id, app_id)
     return dict(row)
 
 
@@ -359,4 +371,5 @@ async def delete_application(
         )
 
     logger.info("Deleted application %s (hard=%s)", app_id, hard)
+    await safe_sync_application(conn, user.id, app_id)  # row gone: drops the doc
     return None

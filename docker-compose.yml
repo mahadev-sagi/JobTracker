@@ -14,7 +14,7 @@ services:
   # PostgreSQL 16
   # ---------------------------------------------------------------------------
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: jobtracker-db
     restart: unless-stopped
     env_file:
@@ -41,6 +41,30 @@ services:
       start_period: 30s
     networks:
       - jobtracker-net
+
+  # ---------------------------------------------------------------------------
+  # Disposable test database (pgvector) for TEST_DATABASE_URL
+  #   docker compose --profile test up -d testdb
+  # Fixed throwaway credentials; data lives in tmpfs and the test suite wipes
+  # the schema on every run. Never point it at real data.
+  # ---------------------------------------------------------------------------
+  testdb:
+    image: pgvector/pgvector:pg16
+    container_name: jobtracker-testdb
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: jobtracker
+      POSTGRES_PASSWORD: jobtracker_test
+      POSTGRES_DB: jobtracker_test
+    ports:
+      - "127.0.0.1:5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobtracker -d jobtracker_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # ---------------------------------------------------------------------------
   # FastAPI Backend
