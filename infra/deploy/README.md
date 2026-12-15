@@ -134,12 +134,30 @@ sudo docker compose restart backend
 changed from `postgres:16-alpine` (musl) to `pgvector/pgvector:pg16` (Debian,
 glibc). Same Postgres major version, so the data directory is compatible, but
 the two libcs can sort text differently, which silently invalidates text
-indexes. Do this once on a server that already has data:
+indexes.
+
+**This is now automatic.** `update.sh` starts `db` first and runs
+`collation_check.sh` before the backend is (re)started. It compares the
+database's stored collation version with the running libc's. On a mismatch
+(musl-built databases have a NULL version) it stops the backend, takes a
+`backup.sh` backup, runs `REINDEX DATABASE` and `ALTER DATABASE ... REFRESH
+COLLATION VERSION`, then lets the normal `up -d` continue. It does nothing
+once the versions match, so later runs and fresh installs are unaffected. If
+the backup or reindex fails the script exits non-zero and the backend stays
+stopped; fix the cause and re-run `./update.sh`. Expect the backend to be down
+for the backup plus reindex, seconds to a minute or so on a small database,
+during the first deploy that includes the new image. `template1`/`postgres`
+only get a version refresh (no application indexes).
+
+Manual fallback (same steps, run on the server):
 
 ```bash
 sudo ./backup.sh                                   # take a backup first
 sudo docker compose pull db && sudo docker compose up -d db
 sudo docker compose exec db psql -U jobtracker -d jobtracker -c 'REINDEX DATABASE jobtracker;'
+# musl reports no collation version (NULL); Postgres refuses to REFRESH from
+# NULL, so seed the catalog value first (superuser), then refresh:
+sudo docker compose exec db psql -U jobtracker -d jobtracker -c "UPDATE pg_database SET datcollversion = pg_database_collation_actual_version(oid) WHERE datname = 'jobtracker' AND datcollversion IS NULL;"
 sudo docker compose exec db psql -U jobtracker -d jobtracker -c 'ALTER DATABASE jobtracker REFRESH COLLATION VERSION;'
 sudo docker compose restart backend                # applies migration 005
 ```

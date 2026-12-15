@@ -40,6 +40,15 @@ git -C "$REPO_DIR" checkout -q "$BRANCH"
 git -C "$REPO_DIR" merge -q --ff-only "origin/$BRANCH"
 
 docker compose pull -q
+
+# Database first, and its collation check before the backend (re)starts. See
+# collation_check.sh: after the postgres:16-alpine -> pgvector/pgvector:pg16
+# image change it backs up, stops the backend, reindexes and refreshes the
+# collation version. It exits non-zero on any failure, which aborts this
+# script (set -e) with the backend left stopped.
+docker compose up -d db
+bash "$DEPLOY_DIR/collation_check.sh"
+
 docker compose up -d --remove-orphans
 
 # A changed Caddyfile is a bind mount, so the container is not recreated;
