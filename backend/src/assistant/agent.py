@@ -303,6 +303,26 @@ async def _complete(client: Any, messages: list[dict[str, Any]], *, tools_on: bo
         raise AssistantUnavailable from exc
 
 
+def _echo_tool_call(call: Any) -> dict[str, Any]:
+    """The tool call to send back to the model in the next request.
+
+    Gemini 3 models attach provider fields to each tool call (notably
+    ``extra_content.google.thought_signature``) and reject the follow-up
+    request with HTTP 400 unless they are echoed back unchanged. The OpenAI
+    SDK keeps such unknown fields in ``model_extra``.
+    """
+    echoed: dict[str, Any] = {
+        "id": call.id,
+        "type": "function",
+        "function": {"name": call.function.name, "arguments": call.function.arguments},
+    }
+    extra = getattr(call, "model_extra", None)
+    if isinstance(extra, dict):
+        for key, value in extra.items():
+            echoed.setdefault(key, value)
+    return echoed
+
+
 async def ask(conn: Connection, user_id: UUID, question: str, client: Any) -> AskResult:
     settings = get_settings()
     max_steps = max(1, settings.ASSISTANT_MAX_STEPS)
@@ -326,14 +346,7 @@ async def ask(conn: Connection, user_id: UUID, question: str, client: Any) -> As
         messages.append({
             "role": "assistant",
             "content": msg.content,
-            "tool_calls": [
-                {
-                    "id": c.id,
-                    "type": "function",
-                    "function": {"name": c.function.name, "arguments": c.function.arguments},
-                }
-                for c in calls
-            ],
+            "tool_calls": [_echo_tool_call(c) for c in calls],
         })
         for i, c in enumerate(calls):
             name = c.function.name
