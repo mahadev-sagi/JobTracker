@@ -40,3 +40,23 @@ def test_shape_preserved():
     assert "parameters" not in by_name["get_stats"]  # no empty OBJECT
     for fn in by_name.values():
         assert "user_id" not in json.dumps(fn)
+
+
+def test_tool_call_provider_fields_are_echoed():
+    """Gemini 3 rejects the follow-up turn unless thought signatures come back."""
+    from openai.types.chat import ChatCompletionMessage
+    from src.assistant.agent import _echo_tool_call
+
+    msg = ChatCompletionMessage.model_validate({
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{
+            "id": "call_1",
+            "type": "function",
+            "function": {"name": "get_stats", "arguments": "{}"},
+            "extra_content": {"google": {"thought_signature": "sig-abc"}},
+        }],
+    })
+    echoed = _echo_tool_call(msg.tool_calls[0])
+    assert echoed["extra_content"] == {"google": {"thought_signature": "sig-abc"}}
+    assert echoed["id"] == "call_1" and echoed["function"]["name"] == "get_stats"
